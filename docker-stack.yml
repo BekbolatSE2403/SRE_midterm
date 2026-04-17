@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - published: 27017
+        target: 27017
+        mode: host
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - taskflow-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  app:
+    image: taskflow-app:latest
+    ports:
+      - published: 80
+        target: 5001
+        mode: host
+      - published: 5001
+        target: 5001
+        mode: host
+    environment:
+      PORT: 5001
+      MONGO_URI: mongodb://mongodb:27017/taskflow
+    networks:
+      - taskflow-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - published: 9090
+        target: 9090
+        mode: host
+    volumes:
+      - /Users/macbook/Desktop/SRE_midterm/prometheus.yml:/etc/prometheus/prometheus.yml
+      - /Users/macbook/Desktop/SRE_midterm/alert_rules.yml:/etc/prometheus/alert_rules.yml
+    networks:
+      - taskflow-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - published: 3030
+        target: 3000
+        mode: host
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    networks:
+      - taskflow-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  mongodb_data:
+
+networks:
+  taskflow-network:
+    driver: overlay
+    attachable: true

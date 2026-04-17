@@ -1,0 +1,45 @@
+groups:
+  - name: taskflow_alerts
+    interval: 30s
+    rules:
+      
+      # Alert 1: High Error Rate (WARNING)
+      - alert: HighErrorRate
+        expr: |
+          rate(http_request_duration_seconds_count{status_code="400"}[5m]) 
+          / 
+          rate(http_request_duration_seconds_count[5m]) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+          service: taskflow
+          slo: error-rate
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} which exceeds the 5% threshold. SLO is 0.5% error rate."
+      
+      # Alert 2: High Latency (CRITICAL)
+      - alert: HighLatency
+        expr: |
+          rate(http_request_duration_seconds_sum[5m]) 
+          / 
+          rate(http_request_duration_seconds_count[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: critical
+          service: taskflow
+          slo: latency
+        annotations:
+          summary: "High average latency detected"
+          description: "Average latency is {{ $value }}s which exceeds the 500ms SLO threshold."
+      
+      # Alert 3: Service Down (CRITICAL) - Bonus
+      - alert: ServiceDown
+        expr: up{job="taskflow"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: taskflow
+        annotations:
+          summary: "TaskFlow service is down"
+          description: "The service has been unreachable for more than 1 minute."
